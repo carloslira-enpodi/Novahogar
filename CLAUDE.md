@@ -46,6 +46,27 @@ Tailwind v4 · Zod · Vercel
 6. **Todo lo específico de EasyBroker vive en `src/lib/easybroker/`.** El resto
    de la aplicación no sabe que EasyBroker existe.
 
+## Sistema de diseño "Casa Editorial"
+
+Vive en `plataforma/src/app/globals.css`. Antes de tocar una clase, léelo.
+
+- **Paleta acotada.** Un gris azulado en cuatro pesos (`ink`, `ink-soft`,
+  `ink-mute`, `ink-faint`), papel cálido (`paper`, `bone`), filete (`sand`) y
+  dos acentos de marca (`navy`, `clay`). No introduzcas un color nuevo: si algo
+  necesita destacar, usa jerarquía tipográfica o un filete.
+- **`clay-ink` para TODO texto de acento.** El naranja de marca (`clay`) sobre
+  blanco da 3.1:1 y no cumple WCAG AA en texto pequeño. `clay` es para
+  rellenos; `clay-ink` es la variante legible.
+- **Dos tipografías.** `.display` (Fraunces) para titulares y `.eyebrow`
+  (versalitas espaciadas) para antetítulos y etiquetas. El resto en Inter.
+- **Filetes, no sombras.** La separación del sistema es `border-sand`. La única
+  sombra del sitio es la del buscador de la portada y la del botón flotante.
+- **Sin emoji en la interfaz.** Los atributos usan `components/Icons.tsx`.
+- **La animación nunca esconde contenido.** `.reveal` solo oculta bajo la clase
+  `.js`, que pone un script en línea del layout. Sin JavaScript, todo se ve.
+- **Encabezados de página interior:** siempre `PageHeader`, nunca un `<h1>`
+  suelto. Es lo que hace que las páginas se lean como un mismo sitio.
+
 ## SEO: el motivo de varias decisiones
 
 La auditoría de `novahogar.mx` encontró H1 vacío, cero datos estructurados, sin

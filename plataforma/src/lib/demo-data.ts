@@ -27,18 +27,62 @@ export const DEMO_ORGANIZATION: Organization = {
   logoUrl: null,
 };
 
-/** Marcador de imagen generado localmente. Sin red, sin CDN ajeno. */
+/**
+ * Marcador de imagen generado localmente. Sin red, sin CDN ajeno.
+ *
+ * Antes eran degradados de tono aleatorio: cada tarjeta salía de un color
+ * distinto —menta, lila, salmón— y una cuadrícula así no se lee como un
+ * portafolio inmobiliario, se lee como un marcador de posición. Ahora el
+ * repertorio es de cuatro paletas de marca y el dibujo es una elevación
+ * arquitectónica sobre retícula de plano: el conjunto se ve deliberado.
+ *
+ * Desaparece en cuanto Supabase tenga fotografía real.
+ */
+const PALETTES = [
+  { bg: '#12304f', line: '#ffffff', accent: '#e8622c', text: '#ffffff' },
+  { bg: '#1f3b32', line: '#ffffff', accent: '#d8a657', text: '#ffffff' },
+  { bg: '#e7e1d7', line: '#0f1b2a', accent: '#a8400f', text: '#0f1b2a' },
+  { bg: '#3a2f2a', line: '#ffffff', accent: '#e8622c', text: '#ffffff' },
+];
+
+function escapeXml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
 function placeholder(label: string, tone: number): string {
-  const hue = tone % 360;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
-<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-<stop offset="0%" stop-color="hsl(${hue} 32% 72%)"/>
-<stop offset="100%" stop-color="hsl(${(hue + 28) % 360} 38% 52%)"/>
-</linearGradient></defs>
-<rect width="800" height="600" fill="url(#g)"/>
-<text x="400" y="310" font-family="system-ui,sans-serif" font-size="34" font-weight="600"
- fill="rgba(255,255,255,.92)" text-anchor="middle">${label}</text>
+  const t = Math.abs(Math.round(tone));
+  const p = PALETTES[t % PALETTES.length];
+  const shift = ((t * 37) % 120) - 60;
+  const roof = 300 + ((t * 23) % 70);
+
+  const horizontals = Array.from(
+    { length: 14 },
+    (_, i) => `<path d="M0 ${i * 64}H1200"/>`,
+  ).join('');
+  const verticals = Array.from(
+    { length: 19 },
+    (_, i) => `<path d="M${i * 64} 0V900"/>`,
+  ).join('');
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900">
+<rect width="1200" height="900" fill="${p.bg}"/>
+<g stroke="${p.line}" stroke-opacity="0.07" stroke-width="1">${horizontals}${verticals}</g>
+<g transform="translate(${shift} 0)" stroke="${p.line}" stroke-opacity="0.45" stroke-width="3" fill="none" stroke-linecap="square">
+<path d="M330 ${roof}L600 ${roof - 150}L870 ${roof}"/>
+<path d="M390 ${roof}V720H810V${roof}"/>
+<path d="M470 720V560H620V720"/>
+<path d="M680 560H760V640H680Z"/>
+<path d="M240 720H960"/>
+</g>
+<circle cx="900" cy="190" r="44" fill="${p.accent}" fill-opacity="0.9"/>
+<rect x="72" y="786" width="54" height="3" fill="${p.accent}"/>
+<text x="72" y="842" font-family="Georgia,serif" font-size="40" fill="${p.text}" fill-opacity="0.9">${escapeXml(label)}</text>
 </svg>`;
+
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
 

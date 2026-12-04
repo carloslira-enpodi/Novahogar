@@ -81,3 +81,10 @@ export function truncate(text: string, max = 155): string {
   const cut = clean.slice(0, max);
   return `${cut.slice(0, cut.lastIndexOf(' '))}…`;
 }
+
+/** "5567194040" → "(55) 6719 4040". Un solo formato en todo el sitio. */
+export function formatPhone(phone: string): string {
+  const d = phone.replace(/\D/g, '').slice(-10);
+  if (d.length !== 10) return phone;
+  return `(${d.slice(0, 2)}) ${d.slice(2, 6)} ${d.slice(6)}`;
+}

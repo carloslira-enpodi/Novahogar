@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { getCurrentOrganization, whatsappLink } from '@/lib/site';
 import { ContactForm } from '@/components/ContactForm';
+import { PageHeader } from '@/components/PageHeader';
+import { formatPhone } from '@/lib/format';
 
 export const revalidate = 86400;
 
@@ -18,75 +19,100 @@ export default async function ContactPage() {
   const wa = whatsappLink(org.whatsapp);
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-12">
-      <nav aria-label="Ruta de navegación" className="text-sm text-slate-500">
-        <Link href="/" className="hover:underline">Inicio</Link>
-        <span className="mx-2">/</span>
-        <span className="text-slate-700">Contacto</span>
-      </nav>
+    <>
+      <PageHeader
+        crumbs={[{ label: 'Inicio', href: '/' }, { label: 'Contacto' }]}
+        eyebrow="Contacto"
+        title={
+          <>
+            Hablemos de tu propiedad
+            <span className="block font-normal italic">sin costo ni compromiso</span>
+          </>
+        }
+        lede={
+          <p>
+            Si quieres comprar, vender o rentar una propiedad, agenda una cita
+            con un asesor. Te respondemos el mismo día hábil.
+          </p>
+        }
+      />
 
-      <h1 className="mt-3 text-3xl font-bold text-slate-900">
-        Contacta a {org.name}
-      </h1>
-      <p className="mt-2 max-w-2xl text-slate-600">
-        Si quieres comprar, vender o rentar una propiedad, agenda una cita sin
-        costo ni compromiso. Te respondemos el mismo día hábil.
-      </p>
+      <div className="mx-auto max-w-7xl px-5 py-16 sm:px-8">
+        <div className="grid gap-12 lg:grid-cols-[1fr_440px] lg:gap-20">
+          <section aria-labelledby="datos">
+            <h2 id="datos" className="display text-2xl text-ink">
+              Datos de contacto
+            </h2>
 
-      <div className="mt-10 grid gap-10 lg:grid-cols-2">
-        <section aria-labelledby="datos">
-          <h2 id="datos" className="text-lg font-semibold text-slate-900">
-            Datos de contacto
-          </h2>
-
-          <dl className="mt-4 space-y-4 text-sm">
-            {org.address && (
-              <div>
-                <dt className="font-medium text-slate-900">Oficina</dt>
-                <dd className="mt-1 leading-relaxed text-slate-600">{org.address}</dd>
-              </div>
-            )}
-            {org.phone && (
-              <div>
-                <dt className="font-medium text-slate-900">Teléfono</dt>
-                <dd className="mt-1">
-                  <a href={`tel:+52${org.phone}`} className="text-[#e8622c] hover:underline">
-                    {org.phone.replace(/(\d{2})(\d{4})(\d{4})/, '($1) $2 $3')}
+            <dl className="mt-8 border-t border-sand">
+              {org.address && (
+                <ContactRow term="Oficina">
+                  <span className="leading-relaxed">{org.address}</span>
+                </ContactRow>
+              )}
+              {org.phone && (
+                <ContactRow term="Teléfono">
+                  <a
+                    href={`tel:+52${org.phone}`}
+                    className="link-underline tabular font-medium"
+                  >
+                    {formatPhone(org.phone)}
                   </a>
-                </dd>
-              </div>
-            )}
-            {org.email && (
-              <div>
-                <dt className="font-medium text-slate-900">Correo</dt>
-                <dd className="mt-1">
-                  <a href={`mailto:${org.email}`} className="text-[#e8622c] hover:underline">
+                </ContactRow>
+              )}
+              {org.email && (
+                <ContactRow term="Correo">
+                  <a href={`mailto:${org.email}`} className="link-underline font-medium">
                     {org.email}
                   </a>
-                </dd>
-              </div>
+                </ContactRow>
+              )}
+              <ContactRow term="Horario">
+                <span>Lunes a sábado, 9:00 a 19:00</span>
+              </ContactRow>
+            </dl>
+
+            {wa && (
+              <a
+                href={wa}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-10 inline-flex items-center gap-2 border border-ink px-6 py-3.5 text-[0.8rem] font-semibold uppercase tracking-[0.08em] text-ink transition-colors hover:bg-ink hover:text-white"
+                style={{ borderRadius: 'var(--radius)' }}
+              >
+                Escribir por WhatsApp
+                <span aria-hidden="true">→</span>
+              </a>
             )}
-          </dl>
+          </section>
 
-          {wa && (
-            <a
-              href={wa}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-6 inline-flex items-center gap-2 rounded-lg border border-[#25d366] px-4 py-2.5 text-sm font-semibold text-[#128c3e] hover:bg-[#25d366]/10"
-            >
-              Escribir por WhatsApp
-            </a>
-          )}
-        </section>
-
-        <section aria-labelledby="formulario" className="rounded-xl border border-slate-200 p-6">
-          <h2 id="formulario" className="text-lg font-semibold text-slate-900">
-            Envíanos un mensaje
-          </h2>
-          <ContactForm />
-        </section>
+          <section
+            aria-labelledby="formulario"
+            className="border border-sand bg-bone lg:sticky lg:top-28 lg:self-start"
+          >
+            <div className="border-b border-sand px-7 py-6">
+              <h2 id="formulario" className="display text-xl text-ink">
+                Envíanos un mensaje
+              </h2>
+              <p className="mt-1.5 text-sm text-ink-soft">
+                Cuéntanos qué buscas y un asesor te contacta.
+              </p>
+            </div>
+            <div className="px-7 pb-7">
+              <ContactForm />
+            </div>
+          </section>
+        </div>
       </div>
+    </>
+  );
+}
+
+function ContactRow({ term, children }: { term: string; children: React.ReactNode }) {
+  return (
+    <div className="grid gap-1 border-b border-sand py-5 sm:grid-cols-[150px_1fr] sm:gap-6">
+      <dt className="eyebrow text-ink-mute">{term}</dt>
+      <dd className="text-[0.95rem] text-ink-soft">{children}</dd>
     </div>
   );
 }

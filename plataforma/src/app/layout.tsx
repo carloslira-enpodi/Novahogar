@@ -1,10 +1,41 @@
 import type { Metadata, Viewport } from 'next';
-import Link from 'next/link';
+import { Fraunces, Inter } from 'next/font/google';
 import { getCurrentOrganization, getSiteUrl, whatsappLink } from '@/lib/site';
 import { organizationJsonLd, websiteJsonLd } from '@/lib/seo/jsonld';
+import { formatPhone } from '@/lib/format';
 import { JsonLd } from '@/components/JsonLd';
+import { SiteHeader } from '@/components/SiteHeader';
+import { SiteFooter } from '@/components/SiteFooter';
 import { WhatsAppButton } from '@/components/WhatsAppButton';
 import './globals.css';
+
+/**
+ * Tipografía.
+ *
+ * Fraunces (serif variable) para titulares e Inter para la interfaz. Es la
+ * decisión de diseño con más efecto por línea de código: el sitio anterior
+ * usaba la fuente del sistema para todo, y una página sin voz tipográfica se
+ * lee como una plantilla por mucho que se afine el resto.
+ *
+ * `next/font` descarga y autoaloja ambas en el build: no hay petición a
+ * Google en tiempo de ejecución, no hay cookie de terceros y no hay salto de
+ * maquetación al cargar.
+ */
+const display = Fraunces({
+  subsets: ['latin'],
+  // Fraunces es variable: estos ejes dan el corte de titular (opsz) y el
+  // carácter del serif (SOFT, WONK). Sin pedirlos, la fuente se sirve con el
+  // corte de texto y los titulares pierden presencia.
+  axes: ['SOFT', 'WONK', 'opsz'],
+  display: 'swap',
+  variable: '--font-fraunces',
+});
+
+const sans = Inter({
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--font-inter',
+});
 
 export async function generateMetadata(): Promise<Metadata> {
   const [org, siteUrl] = await Promise.all([getCurrentOrganization(), getSiteUrl()]);
@@ -38,7 +69,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#0b2a5b',
+  themeColor: '#08203f',
 };
 
 export default async function RootLayout({
@@ -48,19 +79,34 @@ export default async function RootLayout({
   const wa = whatsappLink(org.whatsapp);
 
   return (
-    <html lang="es-MX">
-      <body className="flex min-h-screen flex-col bg-white text-slate-800 antialiased">
+    <html lang="es-MX" className={`${display.variable} ${sans.variable}`}>
+      <body className="flex min-h-screen flex-col bg-paper text-ink antialiased">
+        {/*
+          Marca el documento como "con JavaScript" antes de pintar. Las
+          animaciones de aparición solo ocultan contenido bajo esta clase, de
+          modo que sin JavaScript la página se ve completa (ver globals.css).
+        */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: "document.documentElement.classList.add('js')",
+          }}
+        />
+
         <JsonLd data={organizationJsonLd(org, siteUrl)} />
         <JsonLd data={websiteJsonLd(org, siteUrl)} />
 
         <a
           href="#contenido"
-          className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-[#0b2a5b] focus:px-4 focus:py-2 focus:text-white"
+          className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:bg-navy focus:px-4 focus:py-2 focus:text-white"
         >
           Saltar al contenido
         </a>
 
-        <SiteHeader org={org} />
+        <SiteHeader
+          name={org.name}
+          phone={org.phone}
+          phoneLabel={org.phone ? formatPhone(org.phone) : null}
+        />
 
         <main id="contenido" className="flex-1">
           {children}
@@ -73,114 +119,4 @@ export default async function RootLayout({
       </body>
     </html>
   );
-}
-
-function SiteHeader({ org }: { org: Awaited<ReturnType<typeof getCurrentOrganization>> }) {
-  const nav = [
-    { href: '/', label: 'Inicio' },
-    { href: '/propiedades?operacion=sale', label: 'Venta' },
-    { href: '/propiedades?operacion=rental', label: 'Renta' },
-    { href: '/nosotros', label: 'Nosotros' },
-    { href: '/contacto', label: 'Contacto' },
-  ];
-
-  return (
-    <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3">
-        <Link href="/" className="flex flex-col leading-tight">
-          <span className="text-xs font-medium uppercase tracking-widest text-[#e8622c]">
-            Bienes Raíces
-          </span>
-          <span className="text-xl font-bold text-[#0b2a5b]">{org.name.split(' ')[0]}</span>
-        </Link>
-
-        <nav aria-label="Navegación principal">
-          <ul className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-medium">
-            {nav.map((item) => (
-              <li key={item.href}>
-                <Link
-                  href={item.href}
-                  className="text-slate-600 transition-colors hover:text-[#0b2a5b]"
-                >
-                  {item.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
-        {org.phone && (
-          <a
-            href={`tel:+52${org.phone}`}
-            className="text-sm font-semibold text-[#e8622c] hover:underline"
-          >
-            {formatPhone(org.phone)}
-          </a>
-        )}
-      </div>
-    </header>
-  );
-}
-
-function SiteFooter({ org }: { org: Awaited<ReturnType<typeof getCurrentOrganization>> }) {
-  return (
-    <footer className="mt-16 border-t border-slate-200 bg-slate-50">
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-2 lg:grid-cols-3">
-        <div>
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-900">
-            {org.name}
-          </h2>
-          {org.address && (
-            <address className="mt-3 text-sm not-italic leading-relaxed text-slate-600">
-              {org.address}
-            </address>
-          )}
-        </div>
-
-        <div>
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-900">
-            Contacto
-          </h2>
-          <ul className="mt-3 space-y-1 text-sm text-slate-600">
-            {org.phone && (
-              <li>
-                <a href={`tel:+52${org.phone}`} className="hover:underline">
-                  {formatPhone(org.phone)}
-                </a>
-              </li>
-            )}
-            {org.email && (
-              <li>
-                <a href={`mailto:${org.email}`} className="hover:underline">
-                  {org.email}
-                </a>
-              </li>
-            )}
-          </ul>
-        </div>
-
-        <div>
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-900">
-            Secciones
-          </h2>
-          <ul className="mt-3 space-y-1 text-sm text-slate-600">
-            <li><Link href="/propiedades" className="hover:underline">Propiedades</Link></li>
-            <li><Link href="/nosotros" className="hover:underline">Nosotros</Link></li>
-            <li><Link href="/contacto" className="hover:underline">Contacto</Link></li>
-            <li><Link href="/aviso-de-privacidad" className="hover:underline">Aviso de privacidad</Link></li>
-          </ul>
-        </div>
-      </div>
-
-      <div className="border-t border-slate-200 py-6 text-center text-sm text-slate-500">
-        {/* Año dinámico: el sitio actual lleva "2018" congelado desde hace ocho años. */}
-        © {new Date().getFullYear()} {org.name}. Todos los derechos reservados.
-      </div>
-    </footer>
-  );
-}
-
-function formatPhone(phone: string): string {
-  const d = phone.replace(/\D/g, '').slice(-10);
-  return `(${d.slice(0, 2)}) ${d.slice(2, 6)} ${d.slice(6)}`;
 }

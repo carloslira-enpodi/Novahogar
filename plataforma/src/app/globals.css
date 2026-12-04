@@ -1,15 +1,63 @@
 @import "tailwindcss";
 
+/**
+ * Sistema de diseño "Casa Editorial".
+ *
+ * Dos decisiones gobiernan todo lo demás:
+ *
+ * 1. Paleta ACOTADA. El sitio anterior mezclaba grises de sistema con azul y
+ *    naranja; el resultado es el aspecto de plantilla. Aquí hay un solo gris
+ *    (tinta azulada), un solo papel cálido y dos acentos de marca. Nada más.
+ *
+ * 2. Tipografía con VOZ. Un serif variable para los titulares y un sans neutro
+ *    para la interfaz. La jerarquía la marca el contraste entre ambas, no un
+ *    tamaño de letra más grande.
+ */
+
 :root {
-  --brand-navy: #0b2a5b;
-  --brand-orange: #e8622c;
+  /* Tinta: un solo gris azulado en cuatro pesos. */
+  --ink: #0f1b2a;
+  --ink-soft: #46536a;
+  --ink-mute: #78839a;
+  --ink-faint: #a8b0bf;
+
+  /* Superficies: papel cálido, no blanco clínico. */
+  --paper: #ffffff;
+  --bone: #f8f6f2;
+  --sand: #e7e1d7;
+
+  /* Marca. */
+  --navy: #0b2a5b;
+  --navy-deep: #08203f;
+  --clay: #e8622c;
+
+  /*
+   * El naranja de marca sobre blanco da 3.1:1 — insuficiente para texto
+   * pequeño (WCAG AA pide 4.5:1). Esta variante oscura de la misma familia
+   * da 5.6:1 y se usa en TODO texto de acento. El naranja vivo queda para
+   * rellenos y superficies grandes.
+   */
+  --clay-ink: #a8400f;
+
+  --radius: 4px;
+  --radius-lg: 10px;
 }
 
 @theme inline {
-  --color-brand-navy: var(--brand-navy);
-  --color-brand-orange: var(--brand-orange);
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
-    Arial, sans-serif;
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-mute: var(--ink-mute);
+  --color-ink-faint: var(--ink-faint);
+  --color-paper: var(--paper);
+  --color-bone: var(--bone);
+  --color-sand: var(--sand);
+  --color-navy: var(--navy);
+  --color-navy-deep: var(--navy-deep);
+  --color-clay: var(--clay);
+  --color-clay-ink: var(--clay-ink);
+
+  --font-display: var(--font-fraunces), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-inter), system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 html {
@@ -18,7 +66,83 @@ html {
 }
 
 body {
-  font-family: var(--font-sans);
+  font-family: var(--font-inter), system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  font-feature-settings: "cv11", "ss01";
+}
+
+::selection {
+  background: var(--navy);
+  color: #fff;
+}
+
+/* Los titulares llevan el serif con óptica de display y menos interletraje. */
+.display {
+  font-family: var(--font-fraunces), Georgia, "Times New Roman", serif;
+  font-variation-settings: "SOFT" 0, "WONK" 0, "opsz" 48;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+}
+
+/* Antetítulos: versalitas espaciadas. Ordenan la página sin pesar. */
+.eyebrow {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+/* Cifras alineadas: las columnas de datos no deben bailar. */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Filete: la unidad de separación del sistema. Nunca una sombra. */
+.rule {
+  border-color: var(--sand);
+}
+
+/*
+ * Aparición al entrar en pantalla (la dispara Reveal.tsx).
+ *
+ * El estado oculto SOLO se aplica bajo `.js`, una clase que pone un script en
+ * línea del layout. Sin JavaScript no hay clase, no hay ocultamiento y el
+ * contenido se ve completo: una animación nunca debe poder esconder texto.
+ */
+.reveal {
+  transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.js .reveal {
+  opacity: 0;
+  transform: translateY(14px);
+}
+.js .reveal[data-visible="true"] {
+  opacity: 1;
+  transform: none;
+}
+
+/* Subrayado que crece desde la izquierda al pasar el cursor. */
+.link-underline {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  background-size: 0 1px;
+  transition: background-size 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.link-underline:hover,
+.group:hover .link-underline {
+  background-size: 100% 1px;
+}
+
+/* Carril horizontal sin barra visible: se navega con el gesto, no con el pulgar. */
+.rail {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.rail::-webkit-scrollbar {
+  display: none;
 }
 
 /* Respeta a quien pidió menos movimiento en su sistema. */
@@ -29,17 +153,23 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+  .js .reveal { opacity: 1; transform: none; }
 }
 
 /* Foco siempre visible: es la única pista de navegación por teclado. */
 :focus-visible {
-  outline: 2px solid var(--brand-orange);
-  outline-offset: 2px;
+  outline: 2px solid var(--clay);
+  outline-offset: 3px;
+  border-radius: 2px;
 }
 
-.line-clamp-2 {
+.line-clamp-1,
+.line-clamp-2,
+.line-clamp-3 {
   display: -webkit-box;
-  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+.line-clamp-1 { -webkit-line-clamp: 1; }
+.line-clamp-2 { -webkit-line-clamp: 2; }
+.line-clamp-3 { -webkit-line-clamp: 3; }
